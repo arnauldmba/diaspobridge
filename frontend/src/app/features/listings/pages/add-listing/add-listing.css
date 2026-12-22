@@ -24,7 +24,7 @@
     font-size: var(--text-sm);
     font-weight: 400;
     color: rgb(94, 93, 93);
-    font-family: var(--font-title);
+    font-family: var(--font-body);
 }
 
 .container-consignes li {
@@ -35,17 +35,14 @@
     font-family: var(--font-body);
 }
 
+.consign-mobile{
+    display: none;
+}
 
 @media (max-width: 600px) {
     .container-add-listing-and-consignes {
         flex-direction: column;
     }
-
-    /*
-    .consign-mobile {
-        margin-bottom: 26px;
-    }
-    */
 
     .consign-mobile li{ 
         margin: 4px 0px;
@@ -53,6 +50,11 @@
         font-weight: 400;
         color: rgb(94, 93, 93);
         font-family: var(--font-body);
+    }
+
+    .consign-mobile{
+        margin-bottom: 24px;
+        display: block;
     }
 
     .container-add-listing {
@@ -66,7 +68,7 @@
         padding: 0px;
     }
 
-    .container-consignes, .consign-mobile{
+    .container-consignes{
         display: none;
     }
 }
