@@ -114,10 +114,6 @@
     "PASSWORD_PLACEHOLDER": "Enter your password",
     "PASSWORD_REQUIRED": "Password is required.",
     "PASSWORD_MIN": "Password must contain at least 6 characters.",
-    "CONFIRM_PASSWORD": "Confirm Password",
-    "CONFIRM_PASSWORD_REQUIRED": "Password confirmation is required.",
-    "CONFIRM_PASSWORD_MIN": "Password confirmation must contain at least 6 characters.",
-    "PASSWORD_MISMATCH": "Password and password confirmation do not match.",
     "ALREADY_HAVE_ACCOUNT": "Already have an account?",
     "Email deja existant!": "Email address already exists !"
   },

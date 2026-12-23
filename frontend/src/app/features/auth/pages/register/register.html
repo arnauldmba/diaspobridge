@@ -58,34 +58,6 @@
             </mat-form-field>
         </div>
 
-        <div class="form-floating row mb-2">
-                <mat-form-field appearance="outline" class="w-100">
-                <mat-label>{{'AUTH.CONFIRM_PASSWORD' | translate }}</mat-label>
-                <input matInput type="password" name="confirmPassword" formControlName="confirmPassword">
-
-                @if(myForm.controls['confirmPassword'].invalid && (myForm.controls['confirmPassword'].dirty ||
-                myForm.controls['confirmPassword'].touched)){
-                <mat-error class="text-end">
-                    {{'AUTH.CONFIRM_PASSWORD_REQUIRED' | translate }}
-                </mat-error>
-                }
-                @if(myForm.controls['confirmPassword'].hasError('minlength') &&
-                !myForm.controls['confirmPassword'].hasError('required')&&
-                myForm.controls['confirmPassword'].touched){
-                <mat-error class="text-end">
-                    {{'AUTH.CONFIRM_PASSWORD_MIN' | translate }}
-                </mat-error>
-                
-                }
-                @if(myForm.get('confirmPassword')?.touched &&
-                myForm.get('confirmPassword')?.value != myForm.get('password')?.value){
-                <mat-error class="text-end">
-                    {{'AUTH.PASSWORD_MISMATCH' | translate }}
-                </mat-error>
-                }
-            </mat-form-field>
-        </div>
-    
         @if(loading){
         <div class="d-flex justify-content-center">
             <div class="spinner-border" role="status">
