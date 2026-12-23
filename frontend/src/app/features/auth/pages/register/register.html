@@ -1,5 +1,9 @@
 <div class="">
     <h1 class="mb-3 app-title-color page-title">{{'AUTH.REGISTER' | translate }}</h1>
+    <p class="element-app">
+        {{'AUTH.INTRO' | translate }}
+    </p>
+    
     <div *ngIf="err" class="text-danger mb-3">
         {{ err }}
     </div>
@@ -80,7 +84,7 @@
     </form>
     
     <div class="col pt-3">
-        <span>{{'AUTH.ALREADY_HAVE_ACCOUNT' | translate }}</span> 
-        <a class="text-black" routerLink="/auth/login">{{'AUTH.LOGIN' | translate }}</a>
+        <span>{{'AUTH.ALREADY_HAVE_ACCOUNT' | translate }}</span>
+        <a class="text-black ms-1" routerLink="/auth/login">{{'AUTH.LOGIN' | translate }}</a>
     </div>
 </div>
