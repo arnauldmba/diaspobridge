@@ -114,10 +114,6 @@
     "PASSWORD_PLACEHOLDER": "Entrez votre mot de passe",
     "PASSWORD_REQUIRED": "Le mot de passe est obligatoire.",
     "PASSWORD_MIN": "Le mot de passe doit contenir au moins 6 caractères.",
-    "CONFIRM_PASSWORD": "Confirmer le mot de passe",
-    "CONFIRM_PASSWORD_REQUIRED": "La confirmation du mot de passe est obligatoire.",
-    "CONFIRM_PASSWORD_MIN": "La confirmation du mot de passe doit contenir au moins 6 caractères.",
-    "PASSWORD_MISMATCH": "Le mot de passe et la confirmation du mot de passe ne correspondent pas.",
     "ALREADY_HAVE_ACCOUNT": "Vous avez déjà un compte ?",
     "Email deja existant!": "Email deja existant !"
   },
