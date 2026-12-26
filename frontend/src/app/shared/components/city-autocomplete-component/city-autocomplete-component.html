@@ -49,7 +49,7 @@
   <mat-autocomplete
     #auto="matAutocomplete"
     (optionSelected)="onSelected($event.option.value)"
-    autoActiveFirstOption
+    [autoActiveFirstOption]="!exactMatchOnly"
   >
     @for (c of (filteredCities$ | async); track c.id) {
       <mat-option [value]="c.name">

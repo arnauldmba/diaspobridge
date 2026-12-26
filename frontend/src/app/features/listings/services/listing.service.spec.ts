@@ -108,20 +108,17 @@ describe('ListingService', () => {
 
         const newListing = {
             originCity: 'Essen',
-            originCountry: 'Germany',
+            originCountry: 'DE',
             destCity: 'Yaoundé',
-            destCountry: 'Cameroon',
-            departDate: '2026-06-25',
+            destCountry: 'CM',
+            departDate: '2099-06-25',
             maxWeightKg: 30,
             pricePerKg: 12,
-            acceptedTypes: 'DOCUMENT,CLOTHES',
-            isActive: true,
-            note: 'Départ prévu fin juin.',
-            transporter: {} as any
-        } as TransporterTrip;
+            note: 'Départ prévu fin juin.'
+        } as const;
 
-        service.addListing(newListing).subscribe((listing) => {
-            expect(listing).toEqual(newListing);
+        service.addListing(newListing).subscribe(listing => {
+            expect(listing).toEqual(jasmine.objectContaining(newListing));
         });
 
         const req = httpMock.expectOne(apiUrl);

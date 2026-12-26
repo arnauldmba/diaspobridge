@@ -51,3 +51,11 @@ test('should login successfully', async ({ page }) => {
 
   await expect(page.getByRole('link', { name: /Create a Listing/i })).toBeVisible();
 });
+
+test('should allow clicking the login button', async ({ page }) => {
+    await page.goto('/auth/login');
+
+    await page.getByTestId('login-button').click({
+        trial: true
+    });
+});

@@ -9,6 +9,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -54,6 +56,17 @@ public class TransporterTripRestController {
                 .orElseThrow(() -> new RuntimeException("Trip not found: " + id));
     }
     
+
+    // Writing the status directly avoids a second, unauthenticated ERROR dispatch.
+    @ExceptionHandler(ResponseStatusException.class)
+    ResponseEntity<Void> tripError(ResponseStatusException error) {
+        return ResponseEntity.status(error.getStatusCode()).build();
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<Void> invalidBody() {
+        return ResponseEntity.badRequest().build();
+    }
 
     @PostMapping
     public ResponseEntity<TransporterTrip> createTrip(@RequestBody TransporterTrip trip, Principal principal) {

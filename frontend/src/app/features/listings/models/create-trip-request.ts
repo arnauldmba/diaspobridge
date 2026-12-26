@@ -1,9 +1,9 @@
 export interface CreateTripRequest {
   originCity: string;
-  originCountry?: 'DE' | 'CM';
+  originCountry: 'DE' | 'CM';
 
   destCity: string;
-  destCountry?: 'DE' | 'CM';
+  destCountry: 'DE' | 'CM';
 
   departDate: string;
 

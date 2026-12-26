@@ -63,6 +63,7 @@ export class CityAutocompleteComponent implements ControlValueAccessor, OnChange
   @ViewChild(MatAutocompleteTrigger) autoTrigger!: MatAutocompleteTrigger;
 
   @Input() cities: BaseCity[] = [];
+  @Input() exactMatchOnly = false;
   @Input() required = false;
   @Input() minlength = 2;
 
@@ -165,6 +166,8 @@ export class CityAutocompleteComponent implements ControlValueAccessor, OnChange
   }
 
   onEnter(): void {
+    // Let Material handle explicit keyboard selections without guessing a partial match.
+    if (this.exactMatchOnly) return;
     const raw = (this.value ?? '').trim();
     if (!raw) return;
 

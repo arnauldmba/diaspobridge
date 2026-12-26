@@ -1,152 +1,188 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Pipe, PipeTransform } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
-import { NgForm } from '@angular/forms';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
-
-import { AddListing } from './add-listing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { tokenInterceptor } from '../../../../core/interceptors/token-interceptor';
+import { AuthService } from '../../../../core/services/auth.service';
 import { ListingService } from '../../services/listing.service';
-import { CityDataService } from '../../../../shared/services/city-data.services';
-
-@Pipe({
-  name: 'translate',
-  standalone: true
-})
-class MockTranslatePipe implements PipeTransform {
-  transform(value: string): string {
-    return value;
-  }
-}
+import { TripDraftService } from '../../services/drift-draft/trip-draft.service';
+import { By } from '@angular/platform-browser';
+import { CityAutocompleteComponent } from '../../../../shared/components/city-autocomplete-component/city-autocomplete-component';
+import { AddListing } from './add-listing';
 
 describe('AddListing', () => {
-  let component: AddListing;
   let fixture: ComponentFixture<AddListing>;
+  let component: AddListing;
+  let http: HttpTestingController;
+  let drafts: TripDraftService;
+  let auth: jasmine.SpyObj<AuthService>;
   let router: Router;
+  let url: string;
 
-  const listingServiceMock = {
-    addListing: jasmine.createSpy('addListing')
-  };
-
-  const cityDataServiceMock = {
-    getAllCities: jasmine.createSpy('getAllCities').and.returnValue([
-      { name: 'Essen', country: 'Allemagne' },
-      { name: 'Douala', country: 'Cameroun' }
-    ])
-  };
-
-  const validFormMock = {
-    invalid: false,
-    control: {
-      markAllAsTouched: jasmine.createSpy('markAllAsTouched')
-    }
-  } as unknown as NgForm;
-
-  const invalidFormMock = {
-    invalid: true,
-    control: {
-      markAllAsTouched: jasmine.createSpy('markAllAsTouched')
-    }
-  } as unknown as NgForm;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [AddListing],
-      providers: [
-        provideRouter([]),
-        {
-          provide: ListingService,
-          useValue: listingServiceMock
-        },
-        {
-          provide: CityDataService,
-          useValue: cityDataServiceMock
-        }
-      ],
-      schemas: [NO_ERRORS_SCHEMA]
-    })
-      .overrideComponent(AddListing, {
-        remove: {
-          imports: [TranslatePipe]
-        },
-        add: {
-          imports: [MockTranslatePipe]
-        }
-      })
-      .compileComponents();
-
+  function openForm() {
     fixture = TestBed.createComponent(AddListing);
     component = fixture.componentInstance;
-    router = TestBed.inject(Router);
-
-    spyOn(router, 'navigate');
-
     fixture.detectChanges();
+  }
+
+  beforeEach(() => {
+    auth = jasmine.createSpyObj('AuthService', ['isLoggedIn', 'getToken', 'clearAuthState']);
+    auth.isLoggedIn.and.returnValue(true);
+    auth.getToken.and.returnValue('test');
+    TestBed.configureTestingModule({
+      imports: [AddListing],
+      providers: [
+        provideRouter([]), provideTranslateService(),
+        provideHttpClient(withInterceptors([tokenInterceptor])), provideHttpClientTesting(),
+        { provide: AuthService, useValue: auth }
+      ]
+    });
+    http = TestBed.inject(HttpTestingController);
+    drafts = TestBed.inject(TripDraftService);
+    drafts.clear();
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    spyOnProperty(router, 'url').and.returnValue('/add-listing');
+    url = TestBed.inject(ListingService).apiUrl;
+    openForm();
+    component.tripFormModel.setValue({
+      originCity: 'Berlin', destCity: 'Douala', departDate: new Date(2099, 2, 1),
+      pricePerKg: 10, maxWeightKg: 20, note: ''
+    });
   });
 
   afterEach(() => {
-    listingServiceMock.addListing.calls.reset();
-    cityDataServiceMock.getAllCities.calls.reset();
+    drafts.clear();
+    sessionStorage.removeItem('auth_error');
+    http.verify();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should load cities on init', () => {
-    expect(cityDataServiceMock.getAllCities).toHaveBeenCalled();
-    expect(component.cities.length).toBe(2);
-  });
-
-  it('should not submit when form is invalid', () => {
-    component.addListing(invalidFormMock);
-
-    expect(component.message).toBe('Veuillez corriger les champs en rouge.');
-    expect(invalidFormMock.control.markAllAsTouched).toHaveBeenCalled();
-    expect(listingServiceMock.addListing).not.toHaveBeenCalled();
-  });
-
-  it('should call ListingService.addListing when form is valid', () => {
-    listingServiceMock.addListing.and.returnValue(of(component.newListing));
-
-    component.addListing(validFormMock);
-
-    expect(listingServiceMock.addListing).toHaveBeenCalledWith(component.newListing);
-  });
-
-  it('should navigate to listings after successful creation', () => {
-    listingServiceMock.addListing.and.returnValue(of(component.newListing));
-
-    component.addListing(validFormMock);
-
-    expect(component.message).toBe('Listing added successfully!');
+  it('publishes the canonical route with both countries', () => {
+    component.onSubmit();
+    const req = http.expectOne(url);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      originCity: 'Berlin', originCountry: 'DE', destCity: 'Douala', destCountry: 'CM',
+      departDate: '2099-03-01', pricePerKg: 10, maxWeightKg: 20, note: ''
+    });
+    req.flush({});
     expect(router.navigate).toHaveBeenCalledWith(['/listings']);
   });
 
-  it('should show error message when creation fails', () => {
-    listingServiceMock.addListing.and.returnValue(
-      throwError(() => new Error('Server error'))
-    );
-
-    component.addListing(validFormMock);
-
-    expect(component.message).toBe('Error adding listing. Please try again.');
+  it('accepts manual aliases even before blur', () => {
+    component.tripFormModel.patchValue({originCity: '  mUnIcH ', destCity: 'yaounde'});
+    component.onSubmit();
+    const req = http.expectOne(url);
+    expect(req.request.body.originCity).toBe('München');
+    expect(req.request.body.destCity).toBe('Yaoundé');
+    req.flush({});
   });
 
-  it('should reset form', () => {
-    component.newListing.originCity = 'Berlin';
-    component.newListing.destCity = 'Yaoundé';
-    component.newListing.maxWeightKg = 25;
-
-    component.resetForm();
-
-    expect(component.newListing.originCity).toBe('');
-    expect(component.newListing.originCountry).toBe('Allemagne');
-    expect(component.newListing.destCity).toBe('');
-    expect(component.newListing.destCountry).toBe('Cameroun');
-    expect(component.newListing.maxWeightKg).toBe(0);
-    expect(component.newListing.pricePerKg).toBe(0);
-    expect(component.newListing.isActive).toBeTrue();
+  it('keeps partial text invalid on Enter and accepts an explicit suggestion', () => {
+    const input: CityAutocompleteComponent = fixture.debugElement
+      .query(By.directive(CityAutocompleteComponent)).componentInstance;
+    input.onInput('Berl');
+    input.onEnter();
+    expect(component.tripFormModel.controls.originCity.hasError('unknownCity')).toBeTrue();
+    input.onSelected('Berlin');
+    expect(component.tripFormModel.valid).toBeTrue();
   });
+
+  it('revalidates old drafts without country codes', () => {
+    sessionStorage.setItem('guestTripDraft', JSON.stringify({
+      originCity: 'Unknown', destCity: 'Douala', departDate: '2099-03-01',
+      maxWeightKg: 20, pricePerKg: 10, note: ''
+    }));
+    openForm();
+    expect(component.tripFormModel.invalid).toBeTrue();
+    component.onSubmit();
+    component.tripFormModel.controls.originCity.setValue('Berlin');
+    component.onSubmit();
+    const req = http.expectOne(url);
+    expect(req.request.body.originCountry).toBe('DE');
+    req.flush({});
+  });
+
+  it('distinguishes a disabled account from a normal forbidden response', () => {
+    component.onSubmit();
+    http.expectOne(url).flush({errorCause: 'disabled'}, {status: 403, statusText: 'Forbidden'});
+    expect(auth.clearAuthState).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem('auth_error')).toBe('AUTH.ACCOUNT_DISABLED');
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  for (const field of ['originCity', 'destCity'] as const) {
+    it('shows a field error and blocks submission for unknown ' + field, () => {
+      component.tripFormModel.controls[field].setValue('NotInCatalogue');
+      component.onSubmit();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('ADD_LISTING.UNKNOWN_CITY');
+      auth.isLoggedIn.and.returnValue(false);
+      component.onSubmit();
+      expect(drafts.exists()).toBeFalse();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+  }
+
+  it('rejects the same city under two names', () => {
+    component.tripFormModel.patchValue({ originCity: 'Cologne', destCity: 'Köln' });
+    component.onSubmit();
+    expect(component.tripFormModel.hasError('sameCity')).toBeTrue();
+  });
+
+  for (const field of ['pricePerKg', 'maxWeightKg'] as const) {
+    it('enforces decimal precision and limits for ' + field, () => {
+      const control = component.tripFormModel.controls[field];
+      const max = field === 'pricePerKg' ? 999999.99 : 999.99;
+      for (const value of [0, -1, 0.001, 12.345, max + 0.01]) {
+        control.setValue(value);
+        expect(control.invalid).toBeTrue();
+        component.onSubmit();
+      }
+      for (const value of [0.01, 0.5, max]) {
+        control.setValue(value);
+        expect(control.valid).toBeTrue();
+      }
+    });
+  }
+
+  for (const status of [0, 400, 403, 500]) {
+    it('maps HTTP ' + status + ' without leaking the server response', () => {
+      component.onSubmit();
+      const req = http.expectOne(url);
+      if (status === 0) req.error(new ProgressEvent('error'));
+      else req.flush({message: 'internal'}, {status, statusText: 'Error'});
+      const keys: Record<number, string> = {
+        0: 'NETWORK_ERROR', 400: 'INVALID', 403: 'FORBIDDEN', 500: 'SERVER_ERROR'
+      };
+      expect(component.message).toBe('ADD_LISTING.' + keys[status]);
+      expect(auth.clearAuthState).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+  }
+
+  for (const expired of [false, true]) {
+    it('restores a valid draft after login for ' + (expired ? 'expired session' : 'guest'), () => {
+      auth.isLoggedIn.and.returnValue(expired);
+      component.onSubmit();
+      if (expired) {
+        http.expectOne(url).flush({error: 'TOKEN_EXPIRED'}, {status: 401, statusText: 'Unauthorized'});
+        expect(auth.clearAuthState).toHaveBeenCalledTimes(1);
+        expect(sessionStorage.getItem('auth_error')).toBe('AUTH.SESSION_EXPIRED');
+      }
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/auth/login'], {
+        queryParams: {returnUrl: '/add-listing'}
+      });
+      expect(drafts.exists()).toBeTrue();
+      auth.isLoggedIn.and.returnValue(true);
+      openForm();
+      expect(component.tripFormModel.controls.departDate.value).toEqual(new Date(2099, 2, 1));
+      component.onSubmit();
+      const req = http.expectOne(url);
+      expect(req.request.body.originCountry).toBe('DE');
+      req.flush({});
+      expect(drafts.exists()).toBeFalse();
+    });
+  }
 });

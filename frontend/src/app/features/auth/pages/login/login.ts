@@ -5,7 +5,7 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { AuthService } from '../../../../core/services/auth.service';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-login',
@@ -23,6 +23,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 export class Login implements OnInit {
 
   isLoading: boolean = false; 
+  private readonly translate = inject(TranslateService);
   private readonly route = inject(ActivatedRoute);
 
   requestUser = {
@@ -38,8 +39,9 @@ export class Login implements OnInit {
 
   ngOnInit(): void {
     const msg = sessionStorage.getItem('auth_error');
-    if (msg) {
-      this.message = msg;
+    if (msg === 'AUTH.SESSION_EXPIRED' || msg === 'AUTH.ACCOUNT_DISABLED') {
+      this.errorLogin = 1;
+      this.translate.get(msg).subscribe(text => this.message = text);
       sessionStorage.removeItem('auth_error');
     }
   }
@@ -74,7 +76,6 @@ export class Login implements OnInit {
         }
       },
       error: (err) => {
-        console.log("HTTP error:", err);
 
         const raw = err?.error;
         const cause =

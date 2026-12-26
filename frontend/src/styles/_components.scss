@@ -222,6 +222,11 @@ html, body {
 
 .btn-app-primary:hover { filter: brightness(0.90); }
 
+.btn-app-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn-ghost {
   background: transparent;
   border: var(--border);

@@ -14,28 +14,43 @@
             </div>
             <form [formGroup]="tripFormModel" (ngSubmit)="onSubmit()">
                 <div class="row row-cols-1 row-cols-lg-2 g-3 g-lg-2 mb-3">
-                    <app-city-autocomplete-component 
-                        class="muted"
-                        icon="location_on"
-                        [cities]="cities"
-                        label="{{ 'ADD_LISTING.DEPARTURE_CITY' | translate }}"
-                        placeholder="Ex : Köln, Berlin…"
-                        hint="{{'ADD_LISTING.HINT_DEPART' | translate }}"
-                        formControlName="originCity" 
-                        [required]="true" 
-                        [minlength]="2">
-                    </app-city-autocomplete-component>
+                    <div>
+                        <app-city-autocomplete-component
+                            class="muted"
+                            icon="location_on"
+                            [cities]="cities"
+                            label="{{ 'ADD_LISTING.DEPARTURE_CITY' | translate }}"
+                            placeholder="Ex : Köln, Berlin…"
+                            formControlName="originCity"
+                            [required]="true"
+                            [exactMatchOnly]="true"
+                            [minlength]="2">
+                        </app-city-autocomplete-component>
+                        @if (tripFormModel.controls.originCity.touched && tripFormModel.controls.originCity.hasError('unknownCity')
+                            && !tripFormModel.controls.originCity.hasError('minlength')) {
+                            <div class="text-danger small" role="alert">{{ 'ADD_LISTING.UNKNOWN_CITY' | translate }}</div>
+                        }
+                    </div>
 
-                    <app-city-autocomplete-component 
-                        label="{{ 'ADD_LISTING.ARRIVAL_CITY' | translate }}"
-                        icon="location_on"
-                        [cities]="cities"
-                        placeholder="Ex : Douala, Yaoundé…" 
-                        hint="{{ 'ADD_LISTING.HINT_ARRIVAL' | translate }}"
-                        formControlName="destCity" 
-                        [required]="true" 
-                        [minlength]="2">
-                    </app-city-autocomplete-component>
+                    <div>
+                        <app-city-autocomplete-component
+                            label="{{ 'ADD_LISTING.ARRIVAL_CITY' | translate }}"
+                            icon="location_on"
+                            [cities]="cities"
+                            placeholder="Ex : Douala, Yaoundé…"
+                            formControlName="destCity"
+                            [required]="true"
+                            [exactMatchOnly]="true"
+                            [minlength]="2">
+                        </app-city-autocomplete-component>
+                        @if (tripFormModel.controls.destCity.touched && tripFormModel.controls.destCity.hasError('unknownCity')
+                            && !tripFormModel.controls.destCity.hasError('minlength')) {
+                            <div class="text-danger small" role="alert">{{ 'ADD_LISTING.UNKNOWN_CITY' | translate }}</div>
+                        }
+                        @if (tripFormModel.hasError('sameCity')) {
+                            <div class="text-danger small" role="alert">{{ 'ADD_LISTING.SAME_CITY' | translate }}</div>
+                        }
+                    </div>
                 </div>
 
                 <!-- Date -->
@@ -76,6 +91,9 @@
                             ">
                             {{ 'ADD_LISTING.DEPARTURE_DATE_REQUIRED' | translate }}
                         </mat-error>
+                        @if (tripFormModel.controls.departDate.hasError('matDatepickerFilter')) {
+                            <mat-error>{{ 'ADD_LISTING.PAST_DATE' | translate }}</mat-error>
+                        }
                     </mat-form-field>
                 </div>
 
@@ -95,6 +113,7 @@
                             matInput
                             type="number"
                             formControlName="maxWeightKg"
+                            step="0.01"
                             placeholder="Kilo disponible">
 
                         <mat-error
@@ -108,9 +127,9 @@
                         <mat-error
                             *ngIf="
                             tripFormModel.controls.maxWeightKg.touched &&
-                            tripFormModel.controls.maxWeightKg.hasError('min')
+                            tripFormModel.controls.maxWeightKg.invalid && !tripFormModel.controls.maxWeightKg.hasError('required')
                             ">
-                            {{ 'ADD_LISTING.AVAILABLE_WEIGHT_MIN' | translate }}
+                            {{ 'ADD_LISTING.WEIGHT_RANGE' | translate }}
                         </mat-error>
                     </mat-form-field>
 
@@ -143,9 +162,9 @@
                         <mat-error
                             *ngIf="
                                 tripFormModel.controls.pricePerKg.touched &&
-                                tripFormModel.controls.pricePerKg.hasError('min')
+                                tripFormModel.controls.pricePerKg.invalid && !tripFormModel.controls.pricePerKg.hasError('required')
                             ">
-                            {{ 'ADD_LISTING.PRICE_NON_NEGATIVE' | translate }}
+                            {{ 'ADD_LISTING.PRICE_RANGE' | translate }}
                         </mat-error>
                     </mat-form-field>
                 </div>
@@ -173,7 +192,7 @@
                                 tripFormModel.controls.note.touched &&
                                 tripFormModel.controls.note.hasError('maxlength')
                             ">
-                            Le message ne doit pas dépasser 500 caractères.
+                            {{ 'ADD_LISTING.NOTE_LENGTH' | translate }}
                         </mat-error>
                     </mat-form-field>
                 </div>
@@ -213,7 +232,7 @@
 
                 <!-- MESSAGE GLOBAL -->
                 <div *ngIf="message">
-                    <h5>{{ message }}</h5>
+                    <h5 role="alert">{{ message | translate }}</h5>
                 </div>
             </form>    
         </div>
@@ -223,7 +242,7 @@
                 <!--<img src="assets/images/add-listing-illustration.png" class="card-img-top"
                     alt="Illustration de création d'annonce">-->
                 <div class="card-body">
-                    <h6 class="card-title text-center mb-2"> {{ 'ADD_LISTING.WHY_TITLE' | translate }} Pourquoi créer une annonce ?</h6>
+                    <h6 class="card-title text-center mb-2"> {{ 'ADD_LISTING.WHY_TITLE' | translate }}</h6>
                     <p class="card-text mx-2 ">
                         {{ 'ADD_LISTING.WHY_TEXT' | translate }}
                 </div> <!--En créant une annonce, vous partagez vos projets de voyage et aidez d'autres personnes à envoyer des colis chez elles.-->

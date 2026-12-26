@@ -121,7 +121,7 @@ export class AuthService {
     return user ? user : null;
   }
 
-  private clearAuthState(): void {
+  clearAuthState(): void {
     localStorage.removeItem('jwt');
     this.token = '';
     this.roles = [];
