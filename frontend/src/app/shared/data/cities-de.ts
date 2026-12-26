@@ -14,7 +14,7 @@ export const CITIES_DE: BaseCity[] = [
   { id: deId(2), name: 'Hamburg', state: 'HH' satisfies GermanState, country: 'DE' },
   { id: deId(3), name: 'München', state: 'BY' satisfies GermanState, aliases: ['Muenchen', 'Munich'], country: 'DE' },
   { id: deId(4), name: 'Köln', state: 'NW' satisfies GermanState, aliases: ['Koeln', 'Cologne'], country: 'DE' },
-  { id: deId(5), name: 'Frankfurt am Main', state: 'HE' satisfies GermanState, aliases: ['Frankfurt'], country: 'DE' },
+  { id: deId(5), name: 'Frankfurt am Main', state: 'HE' satisfies GermanState, aliases: ['Frankfurt', 'Francfort', 'Francfort-sur-le-Main'], country: 'DE' },
   { id: deId(6), name: 'Stuttgart', state: 'BW' satisfies GermanState, country: 'DE' },
   { id: deId(7), name: 'Düsseldorf', state: 'NW' satisfies GermanState, aliases: ['Duesseldorf', 'Dusseldorf'], country: 'DE' },
   { id: deId(8), name: 'Leipzig', state: 'SN' satisfies GermanState, country: 'DE' },
