@@ -8,7 +8,7 @@
 -->
 
 
-<form class="">
+<form class="" (ngSubmit)="onLoggdin()">
     <div class="text-start mb-4">
         <h1 class="app-title-color page-title">{{'AUTH.LOGIN' | translate }}</h1>
     </div>
@@ -39,9 +39,8 @@
         <div class="">
             <button 
                 data-testid="login-button"
-                type="button"
+                type="submit"
                 class="btn-app d-flex align-items-center justify-content-center gap-2 btn-app-primary w-100"
-                (click)="onLoggdin()" 
                 style="height: 56px; font-size: 16px;"
             >
                 {{'AUTH.LOGIN' | translate }}

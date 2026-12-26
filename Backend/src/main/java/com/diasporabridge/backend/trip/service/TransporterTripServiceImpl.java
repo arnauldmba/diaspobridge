@@ -182,7 +182,17 @@ public class TransporterTripServiceImpl implements TransporterTripService {
 	    return transporterTripRepository.findAllVisibleTrips();
 	}
 	
-	private void validateTripPayload(TransporterTrip p) {
+	private static final BigDecimal MAX_WEIGHT = new BigDecimal("999.99");
+    private static final BigDecimal MAX_PRICE = new BigDecimal("999999.99");
+
+    private static void validateAmount(BigDecimal value, BigDecimal maximum, String field) {
+        if (value == null || value.signum() <= 0 || value.compareTo(maximum) > 0
+                || value.stripTrailingZeros().scale() > 2) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid " + field);
+        }
+    }
+
+    private void validateTripPayload(TransporterTrip p) {
 
 	    if (p == null) {
 	        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payload missing");
@@ -218,21 +228,8 @@ public class TransporterTripServiceImpl implements TransporterTripService {
 	        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "departDate cannot be in the past");
 	    }
 
-	    // Poids
-	    if (p.getMaxWeightKg() == null) {
-	        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "maxWeightKg is required");
-	    }
-	    if (p.getMaxWeightKg().compareTo(BigDecimal.ZERO) <= 0) {
-	        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "maxWeightKg must be > 0");
-	    }
-	    
-	    // price
-	    if (p.getPricePerKg() == null) {
-	        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "pricePerKilo is required");
-	    }
-	    if (p.getPricePerKg().compareTo(BigDecimal.ZERO) <= 0) {
-	        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "maxWeightKg must be > 0");
-	    }
+        validateAmount(p.getMaxWeightKg(), MAX_WEIGHT, "maxWeightKg");
+        validateAmount(p.getPricePerKg(), MAX_PRICE, "pricePerKg");
 
 	    // Longueurs max (évite erreurs SQL)
 	    if (p.getAcceptedTypes() != null && p.getAcceptedTypes().length() > 100) {

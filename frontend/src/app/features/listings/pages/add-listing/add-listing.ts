@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, Query } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject, OnInit } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatFormField, MatLabel, MatHint, MatFormFieldModule } from "@angular/material/form-field";
 import { MatIcon } from "@angular/material/icon";
@@ -11,8 +11,8 @@ import { MatDatepickerControl, MatDatepickerModule, MatDatepickerPanel } from '@
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { CommonModule } from '@angular/common';
 import { MatChipsModule } from '@angular/material/chips';
-import { User } from '../../../../model/users.model';
-import { TransporterTrip } from '../../../../model/transporterTrip.model';
+import { HttpErrorResponse } from '@angular/common/http';
+
 import { ListingService } from '../../services/listing.service';
 import { CityAutocompleteComponent } from '../../../../shared/components/city-autocomplete-component/city-autocomplete-component';
 import { BaseCity } from '../../../../shared/models/cities-model';
@@ -34,13 +34,23 @@ import { TripDraftService } from '../../services/drift-draft/trip-draft.service'
 })
 export class AddListing implements OnInit {
 
+  private readonly cityDataService = inject(CityDataService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly tripDraftService = inject(TripDraftService);
 
   cities: BaseCity[] = [];
 
   message: string = '';
-  originCountry: any;
+  private readonly knownCity: ValidatorFn = control =>
+    !control.value || this.cityDataService.resolveCity(control.value) ? null : { unknownCity: true };
+
+  private readonly distinctCities: ValidatorFn = group => {
+    const origin = this.cityDataService.resolveCity(group.get('originCity')?.value);
+    const dest = this.cityDataService.resolveCity(group.get('destCity')?.value);
+    return origin && dest && origin.country === dest.country && origin.name === dest.name
+      ? { sameCity: true } : null;
+  };
+
   picker!: MatDatepickerPanel<MatDatepickerControl<any>, any, any>;
 
   today = new Date();
@@ -57,22 +67,23 @@ export class AddListing implements OnInit {
   constructor(
     private listingService: ListingService,
     private authService: AuthService,
-    private router: Router,
-    private cityDataService: CityDataService
+    private router: Router
   ) {}
 
   readonly tripFormModel = this.formBuilder.group({
     originCity: this.formBuilder.nonNullable.control('', {
       validators: [
         Validators.required,
-        Validators.minLength(2)
+        Validators.minLength(2),
+        this.knownCity
       ]
     }),
 
     destCity: this.formBuilder.nonNullable.control('', {
       validators: [
         Validators.required,
-        Validators.minLength(2)
+        Validators.minLength(2),
+        this.knownCity
       ]
     }),
 
@@ -85,14 +96,18 @@ export class AddListing implements OnInit {
     maxWeightKg: this.formBuilder.control<number | null>(null, {
       validators: [
         Validators.required,
-        Validators.min(1)
+        Validators.min(0.01),
+        Validators.max(999.99),
+        Validators.pattern(/^\d+(?:\.\d{1,2})?$/)
       ]
     }),
 
     pricePerKg: this.formBuilder.control<number | null>(null, {
       validators: [
         Validators.required,
-        Validators.min(0)
+        Validators.min(0.01),
+        Validators.max(999999.99),
+        Validators.pattern(/^\d+(?:\.\d{1,2})?$/)
       ]
     }),
 
@@ -101,7 +116,7 @@ export class AddListing implements OnInit {
         Validators.maxLength(500)
       ]
     })
-  });
+  }, { validators: this.distinctCities });
 
   ngOnInit(): void {
     this.cities = this.cityDataService.getAllCities();
@@ -118,7 +133,7 @@ export class AddListing implements OnInit {
 
   onSubmit(): void {
     if (this.tripFormModel.invalid) {
-      this.message = 'Veuillez corriger les champs en rouge.';
+      this.message = 'ADD_LISTING.INVALID';
       this.tripFormModel.markAllAsTouched();
       return;
     }
@@ -134,15 +149,17 @@ export class AddListing implements OnInit {
       return;
     }
 
-    const originCity = this.findCityByName(formValue.originCity);
-    const destCity = this.findCityByName(formValue.destCity);
+    const originCity = this.cityDataService.resolveCity(formValue.originCity);
+    const destCity = this.cityDataService.resolveCity(formValue.destCity);
+
+    if (!originCity || !destCity) return;
 
     const request: CreateTripRequest = {
-      originCity: formValue.originCity.trim(),
-      originCountry: originCity?.country,
+      originCity: originCity.name,
+      originCountry: originCity.country,
 
-      destCity: formValue.destCity.trim(),
-      destCountry: destCity?.country,
+      destCity: destCity.name,
+      destCountry: destCity.country,
 
       departDate: this.formatLocalDate(formValue.departDate),
 
@@ -165,43 +182,33 @@ export class AddListing implements OnInit {
     }
   }
 
-  addListing(request: CreateTripRequest): void {
+  private addListing(request: CreateTripRequest): void {
+    this.message = '';
     this.listingService.addListing(request).subscribe({
       next: () => {
         this.tripDraftService.clear();
-        this.message = 'Listing added successfully!';
         this.router.navigate(['/listings']);
       },
-      error: () => {
-        this.message = 'Error adding listing. Please try again.';
+      error: (error: HttpErrorResponse) => {
+        switch (error.status) {
+          case 401:
+            // The interceptor handles navigation. Keep the validated request for the return trip.
+            this.tripDraftService.save(request);
+            break;
+          case 0:
+            this.message = 'ADD_LISTING.NETWORK_ERROR';
+            break;
+          case 400:
+            this.message = 'ADD_LISTING.INVALID';
+            break;
+          case 403:
+            this.message = 'ADD_LISTING.FORBIDDEN';
+            break;
+          default:
+            this.message = 'ADD_LISTING.SERVER_ERROR';
+        }
       }
     });
-  }
-
- createEmptyListing(): TransporterTrip{
-    return {
-      originCity: '',
-      originCountry: 'Allemagne',
-      destCity: '',
-      destCountry: 'Cameroun',
-      departDate: '',
-      maxWeightKg: null,
-      pricePerKg: 0,
-      note: '',
-      isActive: true,
-      transporter: {} as User
-    };
-  }
-
-  private findCityByName(name: string): BaseCity | undefined {
-    const normalizedName = name.trim().toLowerCase();
-
-    return this.cities.find(city =>
-      city.name.trim().toLowerCase() === normalizedName ||
-      city.aliases?.some(
-        alias => alias.trim().toLowerCase() === normalizedName
-      )
-    );
   }
 
   private formatLocalDate(date: Date): string {
@@ -229,6 +236,11 @@ export class AddListing implements OnInit {
       day
     );
 
+    if (this.formatLocalDate(restoredDate) !== draft.departDate) {
+      this.tripDraftService.clear();
+      return;
+    }
+
     this.tripFormModel.patchValue({
       originCity: draft.originCity,
       destCity: draft.destCity,
@@ -240,6 +252,6 @@ export class AddListing implements OnInit {
       note: draft.note
     });
 
-    console.log('Brouillon restauré :', draft);
+    if (this.tripFormModel.invalid) this.tripFormModel.markAllAsTouched();
   }
 }

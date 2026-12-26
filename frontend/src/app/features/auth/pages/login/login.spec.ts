@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { HttpHeaders, HttpResponse } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
+import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { Pipe, PipeTransform } from '@angular/core';
 
 import { Login } from './login';
@@ -34,6 +34,7 @@ describe('Login', () => {
         imports: [Login],
         providers: [
             provideRouter([]),
+            provideTranslateService(),
             {
             provide: AuthService,
             useValue: authServiceMock
@@ -60,6 +61,26 @@ describe('Login', () => {
     authServiceMock.saveToken.calls.reset();
     authServiceMock.loadCurrentUser.calls.reset();
     sessionStorage.clear();
+  });
+
+  it('shows the session warning once after redirection', () => {
+    sessionStorage.setItem('auth_error', 'AUTH.SESSION_EXPIRED');
+    const redirected = TestBed.createComponent(Login);
+    redirected.detectChanges();
+    expect(redirected.nativeElement.textContent).toContain('AUTH.SESSION_EXPIRED');
+    expect(sessionStorage.getItem('auth_error')).toBeNull();
+  });
+
+  it('returns to the listing form after authentication', () => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    spyOn(TestBed.inject(ActivatedRoute).snapshot.queryParamMap, 'get').and.returnValue('/add-listing');
+    authServiceMock.login.and.returnValue(of(new HttpResponse({
+      headers: new HttpHeaders({Authorization: 'Bearer test'})
+    })));
+    authServiceMock.loadCurrentUser.and.returnValue(of({role: 'USER'}));
+    component.onLoggdin();
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/add-listing');
   });
 
   it('should create', () => {

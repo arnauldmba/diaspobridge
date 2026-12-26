@@ -28,28 +28,12 @@ export const tokenInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(reqWithToken).pipe(
     catchError((err: HttpErrorResponse) => {
-      // Backend peut renvoyer un body JSON
-      const body: any = err.error;
+      const isDisabled = err.status === 403 &&
+        (err.error?.errorCause === 'disabled' || err.error?.error === 'disabled');
 
-      const isDisabled =
-        err.status === 403 &&
-        body &&
-        (body.errorCause === 'disabled' || body.error === 'disabled');
-
-      const isAuthProblem =
-        err.status === 401 ||
-        (err.status === 403 && isDisabled) ||
-        (err.status === 401 && body && (body.error === 'TOKEN_EXPIRED' || body.error === 'INVALID_TOKEN'));
-
-      if (isAuthProblem) {
-        authService.logout();
-
-        if (isDisabled) {
-          sessionStorage.setItem('auth_error', 'Compte désactivé. Contactez le support.');
-        } else if (body?.message) {
-          sessionStorage.setItem('auth_error', body.message);
-        }
-
+      if (err.status === 401 || isDisabled) {
+        authService.clearAuthState();
+        sessionStorage.setItem('auth_error', isDisabled ? 'AUTH.ACCOUNT_DISABLED' : 'AUTH.SESSION_EXPIRED');
         router.navigate(['/auth/login'], { queryParams: { returnUrl: router.url } });
       }
 
